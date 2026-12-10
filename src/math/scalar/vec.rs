@@ -1,6 +1,4 @@
-use std::{arch::asm, primitive};
-
-use approx::{AbsDiffEq, RelativeEq, relative_ne};
+use approx::{AbsDiffEq, RelativeEq};
 use num_traits::{AsPrimitive, Float};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -10,46 +8,33 @@ pub struct Vec3<T> {
     z: T,
 }
 
-impl<
-    T: Copy
-        + std::ops::Mul<Output = T>
-        + std::ops::Div<Output = T>
-        + std::ops::Add<Output = T>
-        + std::ops::Sub<Output = T>
-        + num_traits::AsPrimitive<f32>
-        + num_traits::AsPrimitive<f64>,
-> Vec3<T>
-{
+impl<T: Float> Vec3<T> {
     pub fn new(x: T, y: T, z: T) -> Vec3<T> {
         Vec3 { x, y, z }
     }
 
-    pub fn as_vec3_f32(&self) -> Vec3<f32> {
-        Vec3::new(self.x.as_(), self.y.as_(), self.z.as_())
-    }
-    pub fn as_vec3_f64(&self) -> Vec3<f64> {
-        Vec3::new(self.x.as_(), self.y.as_(), self.z.as_())
-    }
+    // pub fn as_vec3_f32(&self) -> Vec3<f32> {
+    //     Vec3::new(self.x.as_(), self.y.as_(), self.z.as_())
+    // }
+    // pub fn as_vec3_f64(&self) -> Vec3<f64> {
+    //     Vec3::new(self.x.as_(), self.y.as_(), self.z.as_())
+    // }
 
-    pub fn length_f32(&self) -> f32 {
-        <T as AsPrimitive<f32>>::as_(self.x * self.x + self.y * self.y + self.z * self.z).sqrt()
-    }
-
-    pub fn length_f64(&self) -> f64 {
-        <T as AsPrimitive<f64>>::as_(self.x * self.x + self.y * self.y + self.z * self.z).sqrt()
+    pub fn length(&self) -> T {
+        (self.x * self.x + self.y * self.y + self.z * self.z).sqrt()
     }
 
     pub fn length_sqrt(&self) -> T {
         self.x * self.x + self.y * self.y + self.z * self.z
     }
 
-    pub fn normalize_f32(&self) -> Vec3<f32> {
-        let len = self.length_f32();
-        self.as_vec3_f32() / len
+    pub fn normalize(&self) -> Vec3<T> {
+        let len = self.length();
+        *self / len
     }
-    pub fn normalize_f64(&self) -> Vec3<f64> {
-        let len = self.length_f64();
-        self.as_vec3_f64() / len
+
+    pub fn dot(&self, rhs: &Self) -> T {
+        self.x * rhs.x + self.y * rhs.y + self.z * rhs.z
     }
 }
 
@@ -92,11 +77,9 @@ where
     }
 }
 
-impl<T: std::ops::Add<T2, Output = T3>, T2: std::ops::Div<Output = T3> + Copy, T3: Copy>
-    std::ops::Add<Vec3<T2>> for Vec3<T>
-{
-    type Output = Vec3<T3>;
-    fn add(self, rhs: Vec3<T2>) -> Self::Output {
+impl<T: Float> std::ops::Add<Vec3<T>> for Vec3<T> {
+    type Output = Vec3<T>;
+    fn add(self, rhs: Vec3<T>) -> Self::Output {
         Vec3 {
             x: self.x + rhs.x,
             y: self.y + rhs.y,
@@ -104,11 +87,9 @@ impl<T: std::ops::Add<T2, Output = T3>, T2: std::ops::Div<Output = T3> + Copy, T
         }
     }
 }
-impl<T: std::ops::Sub<T2, Output = T3>, T2: std::ops::Div<Output = T3> + Copy, T3: Copy>
-    std::ops::Sub<Vec3<T2>> for Vec3<T>
-{
-    type Output = Vec3<T3>;
-    fn sub(self, rhs: Vec3<T2>) -> Self::Output {
+impl<T: Float> std::ops::Sub<Vec3<T>> for Vec3<T> {
+    type Output = Vec3<T>;
+    fn sub(self, rhs: Vec3<T>) -> Self::Output {
         Vec3 {
             x: self.x - rhs.x,
             y: self.y - rhs.y,
@@ -116,12 +97,10 @@ impl<T: std::ops::Sub<T2, Output = T3>, T2: std::ops::Div<Output = T3> + Copy, T
         }
     }
 }
-impl<T: std::ops::Mul<T2, Output = T3> + Copy, T2: std::ops::Div<Output = T3> + Copy, T3: Copy>
-    std::ops::Mul<T2> for Vec3<T>
-{
-    type Output = Vec3<T3>;
+impl<T: Float> std::ops::Mul<T> for Vec3<T> {
+    type Output = Vec3<T>;
 
-    fn mul(self, rhs: T2) -> Self::Output {
+    fn mul(self, rhs: T) -> Self::Output {
         Vec3 {
             x: self.x * rhs,
             y: self.y * rhs,
@@ -130,12 +109,10 @@ impl<T: std::ops::Mul<T2, Output = T3> + Copy, T2: std::ops::Div<Output = T3> + 
     }
 }
 
-impl<T: std::ops::Div<T2, Output = T3> + Copy, T2: std::ops::Div<Output = T3> + Copy, T3: Copy>
-    std::ops::Div<T2> for Vec3<T>
-{
-    type Output = Vec3<T3>;
+impl<T: Float> std::ops::Div<T> for Vec3<T> {
+    type Output = Vec3<T>;
 
-    fn div(self, rhs: T2) -> Self::Output {
+    fn div(self, rhs: T) -> Self::Output {
         Vec3 {
             x: self.x / rhs,
             y: self.y / rhs,
@@ -174,13 +151,13 @@ mod tests {
     }
     #[test]
     fn length_vec3() {
-        let vec1 = Vec3::new(1.0, 2.0, 3.0);
-        assert_relative_eq!(vec1.length_f32(), 3.7416575);
+        let vec1 = Vec3::new(1.0f32, 2.0, 3.0);
+        assert_relative_eq!(vec1.length(), 3.7416575);
     }
     #[test]
     fn length_f64_vec3() {
-        let vec1 = Vec3::new(1.0, 2.0, 3.0);
-        assert_relative_eq!(vec1.length_f64(), 3.7416573867739413);
+        let vec1 = Vec3::new(1.0f64, 2.0, 3.0);
+        assert_relative_eq!(vec1.length(), 3.7416573867739413);
     }
     #[test]
     fn length_sqrt_vec3() {
@@ -189,20 +166,37 @@ mod tests {
     }
     #[test]
     fn normalize_f32_vec3() {
-        let vec1 = Vec3::new(1.0, 2.0, 3.0);
+        let vec1 = Vec3::new(1.0f32, 2.0, 3.0);
         assert_relative_eq!(
-            vec1.normalize_f32(),
+            vec1.normalize(),
             Vec3::new(0.26726124, 0.5345225, 0.8017837)
         );
-        assert_relative_eq!(vec1.normalize_f32().length_f32(), 1.0);
+        assert_relative_eq!(vec1.normalize().length(), 1.0);
     }
     #[test]
     fn normalize_f64_vec3() {
-        let vec1 = Vec3::new(1.0, 2.0, 3.0);
+        let vec1 = Vec3::new(1.0f64, 2.0, 3.0);
         assert_relative_eq!(
-            vec1.normalize_f64(),
+            vec1.normalize(),
             Vec3::new(0.2672612419124244, 0.5345224838248488, 0.8017837257372732)
         );
-        assert_relative_eq!(vec1.normalize_f64().length_f64(), 1.0);
+        assert_relative_eq!(vec1.normalize().length(), 1.0);
+    }
+    #[test]
+    fn dot_vec3() {
+        let vec1 = Vec3::new(10.0f64, 10.0, 10.0);
+        let vec2 = Vec3::new(-10.0f64, -10.0, -10.0);
+
+        assert_relative_eq!(vec1.normalize().dot(&vec2.normalize()), -1.0);
+
+        let vec1 = Vec3::new(10.0f64, 10.0, 10.0);
+        let vec2 = Vec3::new(10.0f64, 10.0, 10.0);
+
+        assert_relative_eq!(vec1.normalize().dot(&vec2.normalize()), 1.0);
+
+        let vec1 = Vec3::new(20.0f64, 30.0, 20.0);
+        let vec2 = Vec3::new(-30.0f64, 40.0, -30.0);
+
+        assert_relative_eq!(vec1.normalize().dot(&vec2.normalize()), 0.0);
     }
 }
