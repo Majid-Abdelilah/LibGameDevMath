@@ -1,5 +1,5 @@
 use approx::{AbsDiffEq, RelativeEq};
-use num_traits::{AsPrimitive, Float, FromPrimitive, clamp};
+use num_traits::{AsPrimitive, Float, FromPrimitive, clamp, float::FloatCore};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Vec3<T> {
@@ -31,7 +31,7 @@ impl<T: Copy> Vec3<T> {
 //     }
 // }
 
-impl Vec3<f32> {
+impl<T: Float + FloatCore + From<u8> + From<f32>> Vec3<T> {
     // pub fn as_vec3_f32(&self) -> Vec3<f32> {
     //     Vec3::new(self.x.as_(), self.y.as_(), self.z.as_())
     // }
@@ -39,39 +39,52 @@ impl Vec3<f32> {
     //     Vec3::new(self.x.as_(), self.y.as_(), self.z.as_())
     // }
 
-    pub fn length(&self) -> f32 {
+    pub fn length(&self) -> T {
         (self.x * self.x + self.y * self.y + self.z * self.z).sqrt()
     }
 
-    pub fn length_sqrt(&self) -> f32 {
+    pub fn length_sqrt(&self) -> T {
         self.x * self.x + self.y * self.y + self.z * self.z
     }
 
-    pub fn normalize(&self) -> Vec3<f32> {
+    pub fn normalize(&self) -> Vec3<T> {
         let len = self.length();
         *self / len
     }
 
-    pub fn dot(&self, rhs: &Self) -> f32 {
+    pub fn dot(&self, rhs: &Self) -> T {
         self.x * rhs.x + self.y * rhs.y + self.z * rhs.z
     }
 
-    pub fn lerp(current: &Self, goal: &Self, t: f32) -> Vec3<f32> {
-        let t = t.clamp(0.0, 1.0);
+    pub fn lerp(current: &Self, goal: &Self, t: T) -> Vec3<T> {
+        let t = FloatCore::clamp(t, 0.0.into(), 1.0.into());
         let diff = *goal - *current;
         *current + diff * Vec3::new_one(t)
     }
 
-    pub fn aproach(current: &Self, goal: &Self, dt: f32) -> Vec3<f32> {
+    /// truth table of (res.x >= goal.x) * (goal.x > 0.0.into())
+    /// cond  | false | true
+    /// false | false | false
+    /// true  | false | true
+    /// truth table of !(res.x >= goal.x) * !(goal.x > 0.0.into())
+    /// cond  | false | true
+    /// false | true  | false
+    /// true  | false | false
+    pub fn aproach(current: &Self, goal: &Self, dt: T) -> Vec3<T> {
         let diff_normalized = (*goal - *current).normalize();
-        *current + diff_normalized * Vec3::new_one(dt)
+        let res = *current + diff_normalized * Vec3::new_one(dt);
+        let res_to_goal_sign = (goal.x - res.x) >= 0.0.into();
+        let condition = res_to_goal_sign != (diff_normalized.x >= 0.0.into());
+        let cond_true: T = (condition as u8).into();
+        let cond_false: T = (!condition as u8).into();
+        *goal * cond_true + res * cond_false
     }
 
-    pub fn clamp(&self, min: Vec3<f32>, max: Vec3<f32>) -> Vec3<f32> {
+    pub fn clamp(&self, min: Vec3<T>, max: Vec3<T>) -> Vec3<T> {
         Vec3 {
-            x: self.x.clamp(min.x, max.x),
-            y: self.y.clamp(min.y, max.y),
-            z: self.z.clamp(min.z, max.z),
+            x: FloatCore::clamp(self.x, min.x, max.x),
+            y: FloatCore::clamp(self.y, min.y, max.y),
+            z: FloatCore::clamp(self.z, min.z, max.z),
         }
     }
 }
@@ -287,6 +300,13 @@ mod tests {
     fn lerp_dt_vec3() {
         let vec1 = Vec3::new(0.0f32, 0.0, 0.0);
         let vec2 = Vec3::new(-10.0f32, 30.0, 10.0);
-        assert_relative_eq!(Vec3::aproach(&vec1, &vec2, 2.0), vec2.normalize() * 2.0);
+        assert_relative_eq!(
+            Vec3::aproach(&vec1, &vec2, 2.0),
+            (vec2 - vec1).normalize() * 2.0
+        );
+        assert_relative_eq!(
+            Vec3::aproach(&vec1, &vec2, 70.0),
+            Vec3::new(-10.0f32, 30.0, 10.0)
+        );
     }
 }
