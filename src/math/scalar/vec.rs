@@ -87,6 +87,14 @@ impl<T: Float + FloatCore + From<u8> + From<f32>> Vec3<T> {
             z: FloatCore::clamp(self.z, min.z, max.z),
         }
     }
+
+    pub fn cross(&self, rhs: Vec3<T>) -> Vec3<T> {
+        Vec3::new(
+            self.y * rhs.z - self.z * rhs.y,
+            self.z * rhs.x - self.x * rhs.z,
+            self.x * rhs.y - self.y * rhs.x,
+        )
+    }
 }
 
 // 1. RelativeEq requires AbsDiffEq as a supertrait
@@ -308,5 +316,16 @@ mod tests {
             Vec3::aproach(&vec1, &vec2, 70.0),
             Vec3::new(-10.0f32, 30.0, 10.0)
         );
+    }
+    #[test]
+    fn cross_vec3() {
+        let vec1 = Vec3::new(0.0f32, 1.0, 0.0);
+        let vec2 = Vec3::new(1.0f32, 0.0, 0.0);
+        assert_relative_eq!(vec1.cross(vec2), Vec3::new(0.0, 0.0, -1.0));
+        assert_relative_eq!(vec2.cross(vec1), Vec3::new(0.0, 0.0, 1.0));
+        let vec1 = Vec3::new(-2.0f32, 5.0, 3.0);
+        let vec2 = Vec3::new(1.0f32, 4.0, -2.0);
+        assert_relative_eq!(vec1.cross(vec2), Vec3::new(-22.0000, -1.0000, -13.0000));
+        assert_relative_eq!(vec2.cross(vec1), Vec3::new(22.0000, 1.0000, 13.0000));
     }
 }
