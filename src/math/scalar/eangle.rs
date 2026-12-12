@@ -12,6 +12,14 @@ pub struct EAngle<T> {
 
 impl<T: Float + FloatCore + From<bool> + From<f32> + Display> EAngle<T> {
     pub fn new(pitch: T, yaw: T, roll: T) -> Self {
+        let pitch = (pitch) * (!(pitch > 89.0.into() || pitch < (-89.0).into())).into()
+            + (89.0f32 * (pitch > 89.0.into()) as u8 as f32).into()
+            + (-89.0f32 * (pitch < (-89.0).into()) as u8 as f32).into();
+        let mut yaw = (yaw % 360.0.into() + 360.0.into()) % 360.0.into();
+
+        yaw = (yaw - 360.0.into()) * (yaw > 180.0.into()).into()
+            + yaw * (!(yaw > 180.0.into())).into();
+
         EAngle { pitch, yaw, roll }
     }
     pub fn set_p(&mut self, pitch: T) {
