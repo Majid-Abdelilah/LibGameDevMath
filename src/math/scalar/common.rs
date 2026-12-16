@@ -37,17 +37,15 @@ pub fn remap<T: Sub<Output = T> + Div<Output = T> + Mul<Output = T> + Add<Output
 mod tests {
     use std::fmt::Debug;
 
-    use approx::{assert_relative_eq, assert_relative_ne};
-
     use super::*;
 
     #[test]
     fn test_remap() {
-        assert_relative_eq!(remap(-10.0, 10.0, 0.0, 5.0, 0.0), 2.5);
-        assert_relative_eq!(remap(-10.0, 10.0, 0.0, 5.0, 5.0), (5.0 / 4.0) * 3.0);
-        assert_relative_eq!(remap(-10.0, 10.0, 0.0, 5.0, 20.0), 7.5);
-        assert_relative_eq!(remap(-10.0, 10.0, 0.0, 5.0, 30.0), 10.0);
-        assert_relative_eq!(remap(-10.0, 10.0, 0.0, 5.0, -20.0), -2.5);
-        assert_relative_eq!(remap(-10.0, 10.0, 0.0, 5.0, -30.0), -5.0);
+        assert_eq!(remap(-10.0, 10.0, 0.0, 5.0, 0.0), 2.5);
+        assert_eq!(remap(-10.0, 10.0, 0.0, 5.0, 5.0), (5.0 / 4.0) * 3.0);
+        assert_eq!(remap(-10.0, 10.0, 0.0, 5.0, 20.0), 7.5);
+        assert_eq!(remap(-10.0, 10.0, 0.0, 5.0, 30.0), 10.0);
+        assert_eq!(remap(-10.0, 10.0, 0.0, 5.0, -20.0), -2.5);
+        assert_eq!(remap(-10.0, 10.0, 0.0, 5.0, -30.0), -5.0);
     }
 }
