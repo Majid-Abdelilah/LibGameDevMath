@@ -1,4 +1,7 @@
-use std::ops::{Add, Div, Mul, Sub};
+use std::{
+    ops::{Add, Div, Mul, Sub},
+    simd::{StdFloat, f32x32},
+};
 
 pub fn remap<T: Sub<Output = T> + Div<Output = T> + Mul<Output = T> + Add<Output = T> + Copy>(
     from_source: T,
@@ -31,6 +34,10 @@ pub fn remap<T: Sub<Output = T> + Div<Output = T> + Mul<Output = T> + Add<Output
         from_dest,
         to_dest,
     )
+}
+
+pub fn tan_f32x32(v: f32x32) -> f32x32 {
+    v.sin() / v.cos()
 }
 
 #[cfg(test)]

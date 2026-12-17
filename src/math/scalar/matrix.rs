@@ -1,7 +1,10 @@
-use std::ops::{Add, Div, Mul, Sub};
-
+use crate::math::scalar::common::tan_f32x32;
 use crate::math::scalar::vec::Vec3;
 use std::simd::prelude::*;
+use std::{
+    ops::{Add, Div, Mul, Sub},
+    simd::StdFloat,
+};
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Mat4<T> {
     // Stored as 4 column vectors: cols[column][row]
@@ -16,7 +19,7 @@ impl Mat4<f32x32> {
     }
 
     pub fn identity() -> Self {
-        let (z, o) = (0.0.into(), 1.0.into());
+        let (z, o) = (f32x32::splat(0.0), f32x32::splat(1.0));
         Mat4 {
             cols: [
                 [o, z, z, z], // Col 0
@@ -47,10 +50,10 @@ impl Mat4<f32x32> {
     ) -> Self {
         Self {
             cols: [
-                [r0.x(), r0.y(), r0.z(), 0.0.into()],
-                [r1.x(), r1.y(), r1.z(), 0.0.into()],
-                [r2.x(), r2.x(), r2.x(), 0.0.into()],
-                [r3.x(), r3.y(), r3.z(), 1.0.into()],
+                [r0.x(), r0.y(), r0.z(), f32x32::splat(0.0)],
+                [r1.x(), r1.y(), r1.z(), f32x32::splat(0.0)],
+                [r2.x(), r2.x(), r2.x(), f32x32::splat(0.0)],
+                [r3.x(), r3.y(), r3.z(), f32x32::splat(1.0)],
             ],
         }
     }
@@ -67,7 +70,7 @@ impl Mat4<f32x32> {
     }
 
     pub fn mul_mat(&self, other: Self) -> Self {
-        let z: f32x32 = 0.0.into();
+        let z: f32x32 = f32x32::splat(0.0);
         let mut cols = [[z; 4]; 4];
         for c in 0..4 {
             for r in 0..4 {
@@ -82,7 +85,7 @@ impl Mat4<f32x32> {
     }
 
     pub fn translation(x: f32x32, y: f32x32, z: f32x32) -> Self {
-        let (z0, o) = (0.0.into(), 1.0.into());
+        let (z0, o) = (f32x32::splat(0.0), f32x32::splat(1.0));
         Self::from_rows(
             [o, z0, z0, x],
             [z0, o, z0, y],
@@ -92,7 +95,7 @@ impl Mat4<f32x32> {
     }
 
     pub fn scale(x: f32x32, y: f32x32, z: f32x32) -> Self {
-        let (z0, o) = (0.0.into(), 1.0.into());
+        let (z0, o) = (f32x32::splat(0.0), f32x32::splat(1.0));
         Self::from_rows(
             [x, z0, z0, z0],
             [z0, y, z0, z0],
@@ -103,24 +106,24 @@ impl Mat4<f32x32> {
 
     /// Rotate `angle` radians around the X axis (right-hand rule).
     pub fn rot_x(angle: f32x32) -> Self {
-        let (s, c) = angle.sin_cos();
-        let (z, o) = (0.0.into(), 1.0.into());
+        let (s, c) = (angle.sin(), angle.cos());
+        let (z, o) = (f32x32::splat(0.0), f32x32::splat(1.0));
         // Self::from_cols([o, z, z, z], [z, c, s, z], [z, -s, c, z], [z, z, z, o])
         Self::from_rows([o, z, z, z], [z, c, -s, z], [z, s, c, z], [z, z, z, o])
     }
 
     /// Rotate `angle` radians around the Y axis.
     pub fn rot_y(angle: f32x32) -> Self {
-        let (s, c) = angle.sin_cos();
-        let (z, o) = (0.0.into(), 1.0.into());
+        let (s, c) = (angle.sin(), angle.cos());
+        let (z, o) = (f32x32::splat(0.0), f32x32::splat(1.0));
         // Self::from_cols([c, z, -s, z], [z, o, z, z], [s, z, c, z], [z, z, z, o])
         Self::from_rows([c, z, s, z], [z, o, z, z], [-s, z, c, z], [z, z, z, o])
     }
 
     /// Rotate `angle` radians around the Z axis.
     pub fn rot_z(angle: f32x32) -> Self {
-        let (s, c) = angle.sin_cos();
-        let (z, o) = (0.0.into(), 1.0.into());
+        let (s, c) = (angle.sin(), angle.cos());
+        let (z, o) = (f32x32::splat(0.0), f32x32::splat(1.0));
         // Self::from_cols([c, s, z, z], [-s, c, z, z], [z, z, o, z], [z, z, z, o])
         Self::from_rows([c, -s, z, z], [s, c, z, z], [z, z, o, z], [z, z, z, o])
     }
@@ -133,10 +136,10 @@ impl Mat4<f32x32> {
 
     /// Right-handed perspective projection; depth maps to 0..=1 (wgpu convention).
     pub fn perspective(fov_y: f32x32, aspect: f32x32, near: f32x32, far: f32x32) -> Self {
-        let (z, o): (f32x32, f32x32) = (0.0.into(), 1.0.into());
-        let half: f32x32 = 0.5.into();
-        let f = o / (fov_y * half).tan();
-        let neg_one: f32x32 = (-1.0).into();
+        let (z, o): (f32x32, f32x32) = (f32x32::splat(0.0), f32x32::splat(1.0));
+        let half: f32x32 = f32x32::splat(0.5);
+        let f = o / tan_f32x32(fov_y * half);
+        let neg_one: f32x32 = -f32x32::splat(1.0);
         Self::from_cols(
             [f / aspect, z, z, z],
             [z, f, z, z],
@@ -150,7 +153,7 @@ impl Mat4<f32x32> {
         let f = (target - eye).normalize();
         let r = f.cross(up).normalize();
         let u = r.cross(f);
-        let (z, o) = (0.0.into(), 1.0.into());
+        let (z, o) = (f32x32::splat(0.0), f32x32::splat(1.0));
 
         // Self::from_cols(
         //     [r.x(), u.x(), -f.x(), z],
@@ -241,24 +244,44 @@ mod tests {
 
     #[test]
     fn identity_vec3_mul() {
-        let res = Mat4::identity() * Vec3::new_one(10.0f32);
-        assert_eq!(res, Vec3::new_one(10.0));
+        let res = Mat4::identity() * Vec3::new_one(f32x32::splat(10.0f32));
+        assert_eq!(res, Vec3::new_one(f32x32::splat(10.0)));
     }
     #[test]
     fn translate_vec3_mul() {
-        let res = Mat4::translation(10.0.into(), 3.0.into(), -4.0.into()) * Vec3::new_one(10.0f32);
-        assert_eq!(res, Vec3::new(20.0, 13.0, 6.0));
+        let res = Mat4::translation(f32x32::splat(10.0), f32x32::splat(3.0), -f32x32::splat(4.0))
+            * Vec3::new_one(f32x32::splat(10.0f32));
+        assert_eq!(
+            res,
+            Vec3::new(f32x32::splat(20.0), f32x32::splat(13.0), f32x32::splat(6.0))
+        );
     }
 
     #[test]
     fn scal_vec3_mul() {
-        let res = Mat4::scale(-2.0.into(), 3.0.into(), -0.5.into()) * Vec3::new_one(10.0f32);
-        assert_eq!(res, Vec3::new(-20.0, 30.0, -5.0));
+        let res = Mat4::scale(-f32x32::splat(2.0), f32x32::splat(3.0), -f32x32::splat(0.5))
+            * Vec3::new_one(f32x32::splat(10.0f32));
+        assert_eq!(
+            res,
+            Vec3::new(
+                f32x32::splat(-20.0),
+                f32x32::splat(30.0),
+                f32x32::splat(-5.0)
+            )
+        );
     }
 
     #[test]
     fn rotate_vec3_mul() {
-        let res = Mat4::rot_xyz(0.3.into(), 0.3.into(), 0.3.into()) * Vec3::new_one(10.0f32);
-        assert_eq!(res, Vec3::new(10.708221, 10.219080, 8.994689));
+        let res = Mat4::rot_xyz(f32x32::splat(0.3), f32x32::splat(0.3), f32x32::splat(0.3))
+            * Vec3::new_one(f32x32::splat(10.0f32));
+        assert_eq!(
+            res,
+            Vec3::new(
+                f32x32::splat(10.708221),
+                f32x32::splat(10.219080),
+                f32x32::splat(8.994689)
+            )
+        );
     }
 }

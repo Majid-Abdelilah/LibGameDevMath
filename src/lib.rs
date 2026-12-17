@@ -13,54 +13,7 @@ mod tests {
 
     use super::*;
 
-    #[test]
-    fn simd_add_vec3() {
-        let vec1 = Vec3f32x32::new(f32x32::splat(1.0), f32x32::splat(2.0), f32x32::splat(3.0));
-        let vec2 = Vec3f32x32::new(f32x32::splat(1.0), f32x32::splat(2.0), f32x32::splat(3.0));
-        assert_eq!(
-            vec1 + vec2,
-            Vec3f32x32::new(f32x32::splat(2.0), f32x32::splat(4.0), f32x32::splat(6.0))
-        );
-    }
-    #[test]
-    fn simd_sub_vec3() {
-        let vec1 = Vec3f32x32::new(f32x32::splat(1.0), f32x32::splat(2.0), f32x32::splat(3.0));
-        let vec2 = Vec3f32x32::new(f32x32::splat(2.0), f32x32::splat(6.0), f32x32::splat(5.0));
-        assert_eq!(
-            vec1 - vec2,
-            Vec3f32x32::new(
-                -f32x32::splat(1.0),
-                -f32x32::splat(4.0),
-                -f32x32::splat(2.0)
-            )
-        );
-    }
-    #[test]
-    fn simd_mul_vec3() {
-        let vec1 = Vec3f32x32::new(f32x32::splat(1.0), f32x32::splat(2.0), f32x32::splat(3.0));
-        assert_eq!(
-            vec1 * f32x32::splat(2.0),
-            Vec3f32x32::new(f32x32::splat(2.0), f32x32::splat(4.0), f32x32::splat(6.0))
-        );
-    }
-    #[test]
-    fn simd_div_vec3() {
-        let vec1 = Vec3f32x32::new(f32x32::splat(1.0), f32x32::splat(2.0), f32x32::splat(3.0));
-        assert_eq!(
-            vec1 / f32x32::splat(2.0),
-            Vec3f32x32::new(f32x32::splat(0.5), f32x32::splat(1.0), f32x32::splat(1.5))
-        );
-    }
-    #[test]
-    fn simd_length_vec3() {
-        let vec1 = Vec3f32x32::new(
-            f32x32::splat(1.0f32),
-            f32x32::splat(2.0),
-            f32x32::splat(3.0),
-        );
-        assert_eq!(vec1.length(), 3.7416575.into());
-    }
-
+    
     // #[test]
     // fn simd_length_sqrt_vec3() {
     //     let vec1 = Vec3f32x32::new(1.0, 2.0, 3.0);

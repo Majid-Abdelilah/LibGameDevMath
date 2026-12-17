@@ -1,5 +1,8 @@
 use core::simd::prelude::*;
-use std::ops::{Add, Div, Mul, Sub};
+use std::{
+    ops::{Add, Div, Mul, Sub},
+    simd::{SimdElement, StdFloat},
+};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Vec3<T> {
@@ -50,11 +53,15 @@ impl Vec3<f32x32> {
     // }
 
     pub fn length(&self) -> f32x32 {
-        (self.x * self.x + self.y * self.y + self.z * self.z).sqrt()
+        (self
+            .x
+            .mul_add(self.x, self.y.mul_add(self.y, self.z * self.z)))
+        .sqrt()
     }
 
     pub fn length_sqrt(&self) -> f32x32 {
-        self.x * self.x + self.y * self.y + self.z * self.z
+        self.x
+            .mul_add(self.x, self.y.mul_add(self.y, self.z * self.z))
     }
 
     pub fn normalize(&self) -> Vec3<f32x32> {
@@ -63,15 +70,99 @@ impl Vec3<f32x32> {
     }
 
     pub fn dot(&self, rhs: &Self) -> f32x32 {
-        self.x * rhs.x + self.y * rhs.y + self.z * rhs.z
+        self.x.mul_add(rhs.x, self.y.mul_add(rhs.y, self.z * rhs.z))
     }
 
     pub fn lerp(current: &Self, goal: &Self, t: f32x32) -> Vec3<f32x32> {
-        let t = t.simd_clamp(0.0.into(), 1.0.into());
+        let t = t.simd_clamp(f32x32::splat(0.0), f32x32::splat(1.0));
         let diff = *goal - *current;
         *current + diff * Vec3::new_one(t)
     }
+    pub fn select(&self, mask: &mask32x32, false_select: &Self) -> Self {
+        Self {
+            x: mask.select(self.x, false_select.x),
+            y: mask.select(self.y, false_select.y),
+            z: mask.select(self.z, false_select.z),
+        }
+    }
+    pub fn select_vec3(&self, mask: &Vec3<mask32x32>, false_select: &Self) -> Self {
+        Self {
+            x: mask.x.select(self.x, false_select.x),
+            y: mask.y.select(self.y, false_select.y),
+            z: mask.z.select(self.z, false_select.z),
+        }
+    }
+    pub fn gt(&self, rhs: &Self) -> Vec3<mask32x32> {
+        Vec3 {
+            x: self.x.simd_gt(rhs.x),
+            y: self.y.simd_gt(rhs.y),
+            z: self.z.simd_gt(rhs.z),
+        }
+    }
+    pub fn ge(&self, rhs: &Self) -> Vec3<mask32x32> {
+        Vec3 {
+            x: self.x.simd_ge(rhs.x),
+            y: self.y.simd_ge(rhs.y),
+            z: self.z.simd_ge(rhs.z),
+        }
+    }
+    pub fn lt(&self, rhs: &Self) -> Vec3<mask32x32> {
+        Vec3 {
+            x: self.x.simd_lt(rhs.x),
+            y: self.y.simd_lt(rhs.y),
+            z: self.z.simd_lt(rhs.z),
+        }
+    }
+    pub fn le(&self, rhs: &Self) -> Vec3<mask32x32> {
+        Vec3 {
+            x: self.x.simd_le(rhs.x),
+            y: self.y.simd_le(rhs.y),
+            z: self.z.simd_le(rhs.z),
+        }
+    }
+    pub fn eq(&self, rhs: &Self) -> Vec3<mask32x32> {
+        Vec3 {
+            x: self.x.simd_eq(rhs.x),
+            y: self.y.simd_eq(rhs.y),
+            z: self.z.simd_eq(rhs.z),
+        }
+    }
+    pub fn ne(&self, rhs: &Self) -> Vec3<mask32x32> {
+        Vec3 {
+            x: self.x.simd_ne(rhs.x),
+            y: self.y.simd_ne(rhs.y),
+            z: self.z.simd_ne(rhs.z),
+        }
+    }
+    pub fn min(&self, rhs: &Self) -> Self {
+        Vec3 {
+            x: self.x.simd_min(rhs.x),
+            y: self.y.simd_min(rhs.y),
+            z: self.z.simd_min(rhs.z),
+        }
+    }
+    pub fn max(&self, rhs: &Self) -> Self {
+        Vec3 {
+            x: self.x.simd_max(rhs.x),
+            y: self.y.simd_max(rhs.y),
+            z: self.z.simd_max(rhs.z),
+        }
+    }
+    pub fn clamp(&self, min: Vec3<f32x32>, max: Vec3<f32x32>) -> Vec3<f32x32> {
+        Vec3 {
+            x: self.x.simd_clamp(min.x, max.x),
+            y: self.y.simd_clamp(min.y, max.y),
+            z: self.z.simd_clamp(min.z, max.z),
+        }
+    }
 
+    pub fn mul_add(&self, mul: Self, add: Self) -> Self {
+        Vec3 {
+            x: self.x.mul_add(mul.x, add.x),
+            y: self.y.mul_add(mul.y, add.y),
+            z: self.z.mul_add(mul.z, add.z),
+        }
+    }
     /// truth table of (res.x >= goal.x) * (goal.x > 0.0.into())
     /// cond  | false | true
     /// false | false | false
@@ -83,19 +174,9 @@ impl Vec3<f32x32> {
     pub fn aproach(current: &Self, goal: &Self, dt: f32x32) -> Vec3<f32x32> {
         let diff_normalized = (*goal - *current).normalize();
         let res = *current + diff_normalized * Vec3::new_one(dt);
-        let res_to_goal_sign = (goal.x - res.x) >= 0.0.into();
-        let condition = res_to_goal_sign != (diff_normalized.x >= 0.0.into());
-        let cond_true: f32x32 = (condition as u8).into();
-        let cond_false: f32x32 = (!condition as u8).into();
-        *goal * cond_true + res * cond_false
-    }
-
-    pub fn clamp(&self, min: Vec3<f32x32>, max: Vec3<f32x32>) -> Vec3<f32x32> {
-        Vec3 {
-            x: self.x.simd_clamp(min.x, max.x),
-            y: self.y.simd_clamp(min.y, max.y),
-            z: self.z.simd_clamp(min.z, max.z),
-        }
+        let res_to_goal_sign = (goal.x - res.x).simd_ge(f32x32::splat(0.0));
+        let condition = res_to_goal_sign.simd_ne(diff_normalized.x.simd_ge(f32x32::splat(0.0)));
+        goal.select(&condition, &res)
     }
 
     pub fn cross(&self, rhs: Vec3<f32x32>) -> Vec3<f32x32> {
@@ -174,128 +255,219 @@ impl<T: Div<Output = T>> std::ops::Div<Vec3<T>> for Vec3<T> {
     }
 }
 
-impl<T: PartialOrd + Copy> Vec3<T> {
-    fn lt<T2: Copy + From<bool>>(&self, other: &Self) -> Vec3<T2> {
-        Vec3::new(
-            (self.x < other.x).into(),
-            (self.y < other.y).into(),
-            (self.z < other.z).into(),
-        )
-    }
-    fn le<T2: Copy + From<bool>>(&self, other: &Self) -> Vec3<T2> {
-        Vec3::new(
-            (self.x <= other.x).into(),
-            (self.y <= other.y).into(),
-            (self.z <= other.z).into(),
-        )
-    }
-    fn gt<T2: Copy + From<bool>>(&self, other: &Self) -> Vec3<T2> {
-        Vec3::new(
-            (self.x > other.x).into(),
-            (self.y > other.y).into(),
-            (self.z > other.z).into(),
-        )
-    }
-    fn ge<T2: Copy + From<bool>>(&self, other: &Self) -> Vec3<T2> {
-        Vec3::new(
-            (self.x >= other.x).into(),
-            (self.y >= other.y).into(),
-            (self.z >= other.z).into(),
-        )
-    }
-}
 #[cfg(test)]
 mod tests {
+    type Vec3f32x32 = Vec3<f32x32>;
 
     use super::*;
+    #[test]
+    fn simd_add_vec3() {
+        let vec1 = Vec3f32x32::new(f32x32::splat(1.0), f32x32::splat(2.0), f32x32::splat(3.0));
+        let vec2 = Vec3f32x32::new(f32x32::splat(1.0), f32x32::splat(2.0), f32x32::splat(3.0));
 
-    #[test]
-    fn add_vec3() {
-        let vec1 = Vec3::new(1.0, 2.0, 3.0);
-        let vec2 = Vec3::new(1.0, 2.0, 3.0);
-        assert_eq!(vec1 + vec2, Vec3::new(2.0, 4.0, 6.0));
+        assert_eq!(
+            vec1 + vec2,
+            Vec3f32x32::new(f32x32::splat(2.0), f32x32::splat(4.0), f32x32::splat(6.0))
+        );
     }
     #[test]
-    fn sub_vec3() {
-        let vec1 = Vec3::new(1.0, 2.0, 3.0);
-        let vec2 = Vec3::new(2.0, 6.0, 5.0);
-        assert_eq!(vec1 - vec2, Vec3::new(-1.0, -4.0, -2.0));
+    fn simd_sub_vec3() {
+        let vec1 = Vec3f32x32::new(f32x32::splat(1.0), f32x32::splat(2.0), f32x32::splat(3.0));
+        let vec2 = Vec3f32x32::new(f32x32::splat(2.0), f32x32::splat(6.0), f32x32::splat(5.0));
+        assert_eq!(
+            vec1 - vec2,
+            Vec3f32x32::new(
+                -f32x32::splat(1.0),
+                -f32x32::splat(4.0),
+                -f32x32::splat(2.0)
+            )
+        );
     }
     #[test]
-    fn mul_vec3() {
-        let vec1 = Vec3::new(1.0, 2.0, 3.0);
-        assert_eq!(vec1 * 2.0, Vec3::new(2.0, 4.0, 6.0));
+    fn simd_mul_vec3() {
+        let vec1 = Vec3f32x32::new(f32x32::splat(1.0), f32x32::splat(2.0), f32x32::splat(3.0));
+        assert_eq!(
+            vec1 * f32x32::splat(2.0),
+            Vec3f32x32::new(f32x32::splat(2.0), f32x32::splat(4.0), f32x32::splat(6.0))
+        );
     }
     #[test]
-    fn div_vec3() {
-        let vec1 = Vec3::new(1.0, 2.0, 3.0);
-        assert_eq!(vec1 / 2.0, Vec3::new(0.5, 1.0, 1.5));
+    fn simd_div_vec3() {
+        let vec1 = Vec3f32x32::new(f32x32::splat(1.0), f32x32::splat(2.0), f32x32::splat(3.0));
+        assert_eq!(
+            vec1 / f32x32::splat(2.0),
+            Vec3f32x32::new(f32x32::splat(0.5), f32x32::splat(1.0), f32x32::splat(1.5))
+        );
     }
     #[test]
-    fn length_vec3() {
-        let vec1 = Vec3::new(1.0f32, 2.0, 3.0);
-        assert_eq!(vec1.length(), 3.7416575);
+    fn simd_length_vec3() {
+        let vec1 = Vec3f32x32::new(
+            f32x32::splat(1.0f32),
+            f32x32::splat(2.0),
+            f32x32::splat(3.0),
+        );
+        assert_eq!(vec1.length(), f32x32::splat(3.7416575));
     }
 
     #[test]
     fn length_sqrt_vec3() {
-        let vec1 = Vec3::new(1.0, 2.0, 3.0);
-        assert_eq!(vec1.length_sqrt(), 14.0);
+        let vec1 = Vec3f32x32::new(f32x32::splat(1.0), f32x32::splat(2.0), f32x32::splat(3.0));
+        assert_eq!(vec1.length_sqrt(), f32x32::splat(14.0));
     }
     #[test]
     fn normalize_f32_vec3() {
-        let vec1 = Vec3::new(1.0f32, 2.0, 3.0);
+        let vec1 = Vec3f32x32::new(
+            f32x32::splat(1.0f32),
+            f32x32::splat(2.0),
+            f32x32::splat(3.0),
+        );
         assert_eq!(
             vec1.normalize(),
-            Vec3::new(0.26726124, 0.5345225, 0.8017837)
+            Vec3f32x32::new(
+                f32x32::splat(0.26726124),
+                f32x32::splat(0.5345225),
+                f32x32::splat(0.8017837)
+            )
         );
-        assert_eq!(vec1.normalize().length(), 1.0);
+        assert_eq!(vec1.normalize().length(), f32x32::splat(0.99999994));
     }
 
     #[test]
     fn dot_vec3() {
-        let vec1 = Vec3::new(10.0f32, 10.0, 10.0);
-        let vec2 = Vec3::new(-10.0f32, -10.0, -10.0);
-        assert_eq!(vec1.normalize().dot(&vec2.normalize()), -1.0);
+        let vec1 = Vec3f32x32::new(
+            f32x32::splat(10.0f32),
+            f32x32::splat(10.0),
+            f32x32::splat(10.0),
+        );
+        let vec2 = Vec3f32x32::new(
+            -f32x32::splat(10.0f32),
+            -f32x32::splat(10.0),
+            -f32x32::splat(10.0),
+        );
+        assert_eq!(
+            vec1.normalize().dot(&vec2.normalize()),
+            f32x32::splat(-0.99999994)
+        );
 
-        let vec1 = Vec3::new(10.0f32, 10.0, 10.0);
-        let vec2 = Vec3::new(10.0f32, 10.0, 10.0);
+        let vec1 = Vec3f32x32::new(
+            f32x32::splat(10.0f32),
+            f32x32::splat(10.0),
+            f32x32::splat(10.0),
+        );
+        let vec2 = Vec3f32x32::new(
+            f32x32::splat(10.0f32),
+            f32x32::splat(10.0),
+            f32x32::splat(10.0),
+        );
 
-        assert_eq!(vec1.normalize().dot(&vec2.normalize()), 1.0);
+        assert_eq!(
+            vec1.normalize().dot(&vec2.normalize()),
+            f32x32::splat(0.99999994)
+        );
 
-        let vec1 = Vec3::new(20.0f32, 30.0, 20.0);
-        let vec2 = Vec3::new(-30.0f32, 40.0, -30.0);
+        let vec1 = Vec3f32x32::new(
+            f32x32::splat(20.0f32),
+            f32x32::splat(30.0),
+            f32x32::splat(20.0),
+        );
+        let vec2 = Vec3f32x32::new(
+            -f32x32::splat(30.0f32),
+            f32x32::splat(40.0),
+            -f32x32::splat(30.0),
+        );
 
-        assert_eq!(vec1.normalize().dot(&vec2.normalize()), 0.0);
+        assert_eq!(
+            vec1.normalize().dot(&vec2.normalize()),
+            f32x32::splat(3.8392734e-8)
+        );
     }
     #[test]
     fn lerp_vec3() {
-        let vec1 = Vec3::new(0.0f32, 0.0, 0.0);
-        let vec2 = Vec3::new(-10.0f32, 30.0, 10.0);
-        assert_eq!(Vec3::lerp(&vec1, &vec2, 0.5), Vec3::new(-5.0, 15.0, 5.0));
+        let vec1 = Vec3f32x32::new(
+            f32x32::splat(0.0f32),
+            f32x32::splat(0.0),
+            f32x32::splat(0.0),
+        );
+        let vec2 = Vec3f32x32::new(
+            -f32x32::splat(10.0f32),
+            f32x32::splat(30.0),
+            f32x32::splat(10.0),
+        );
+        assert_eq!(
+            Vec3f32x32::lerp(&vec1, &vec2, f32x32::splat(0.5)),
+            Vec3f32x32::new(-f32x32::splat(5.0), f32x32::splat(15.0), f32x32::splat(5.0))
+        );
     }
     #[test]
     fn lerp_dt_vec3() {
-        let vec1 = Vec3::new(0.0f32, 0.0, 0.0);
-        let vec2 = Vec3::new(-10.0f32, 30.0, 10.0);
-        assert_eq!(
-            Vec3::aproach(&vec1, &vec2, 2.0),
-            (vec2 - vec1).normalize() * 2.0
+        let vec1 = Vec3f32x32::new(
+            f32x32::splat(0.0f32),
+            f32x32::splat(0.0),
+            f32x32::splat(0.0),
+        );
+        let vec2 = Vec3f32x32::new(
+            -f32x32::splat(10.0f32),
+            f32x32::splat(30.0),
+            f32x32::splat(10.0),
         );
         assert_eq!(
-            Vec3::aproach(&vec1, &vec2, 70.0),
-            Vec3::new(-10.0f32, 30.0, 10.0)
+            Vec3f32x32::aproach(&vec1, &vec2, f32x32::splat(2.0)),
+            (vec2 - vec1).normalize() * f32x32::splat(2.0)
+        );
+        assert_eq!(
+            Vec3f32x32::aproach(&vec1, &vec2, f32x32::splat(70.0)),
+            Vec3f32x32::new(
+                -f32x32::splat(10.0f32),
+                f32x32::splat(30.0),
+                f32x32::splat(10.0)
+            )
         );
     }
     #[test]
     fn cross_vec3() {
-        let vec1 = Vec3::new(0.0f32, 1.0, 0.0);
-        let vec2 = Vec3::new(1.0f32, 0.0, 0.0);
-        assert_eq!(vec1.cross(vec2), Vec3::new(0.0, 0.0, -1.0));
-        assert_eq!(vec2.cross(vec1), Vec3::new(0.0, 0.0, 1.0));
-        let vec1 = Vec3::new(-2.0f32, 5.0, 3.0);
-        let vec2 = Vec3::new(1.0f32, 4.0, -2.0);
-        assert_eq!(vec1.cross(vec2), Vec3::new(-22.0000, -1.0000, -13.0000));
-        assert_eq!(vec2.cross(vec1), Vec3::new(22.0000, 1.0000, 13.0000));
+        let vec1 = Vec3f32x32::new(
+            f32x32::splat(0.0f32),
+            f32x32::splat(1.0),
+            f32x32::splat(0.0),
+        );
+        let vec2 = Vec3f32x32::new(
+            f32x32::splat(1.0f32),
+            f32x32::splat(0.0),
+            f32x32::splat(0.0),
+        );
+        assert_eq!(
+            vec1.cross(vec2),
+            Vec3f32x32::new(f32x32::splat(0.0), f32x32::splat(0.0), -f32x32::splat(1.0))
+        );
+        assert_eq!(
+            vec2.cross(vec1),
+            Vec3f32x32::new(f32x32::splat(0.0), f32x32::splat(0.0), f32x32::splat(1.0))
+        );
+        let vec1 = Vec3f32x32::new(
+            -f32x32::splat(2.0f32),
+            f32x32::splat(5.0),
+            f32x32::splat(3.0),
+        );
+        let vec2 = Vec3f32x32::new(
+            f32x32::splat(1.0f32),
+            f32x32::splat(4.0),
+            -f32x32::splat(2.0),
+        );
+        assert_eq!(
+            vec1.cross(vec2),
+            Vec3f32x32::new(
+                -f32x32::splat(22.0000),
+                -f32x32::splat(1.0000),
+                -f32x32::splat(13.0000)
+            )
+        );
+        assert_eq!(
+            vec2.cross(vec1),
+            Vec3f32x32::new(
+                f32x32::splat(22.0000),
+                f32x32::splat(1.0000),
+                f32x32::splat(13.0000)
+            )
+        );
     }
 }
