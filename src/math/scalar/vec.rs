@@ -1,6 +1,7 @@
 use core::simd::prelude::*;
 use std::{
     ops::{Add, Div, Mul, Sub},
+    process::Output,
     simd::{SimdElement, StdFloat},
 };
 
@@ -179,12 +180,18 @@ impl Vec3<f32x32> {
         goal.select(&condition, &res)
     }
 
-    pub fn cross(&self, rhs: Vec3<f32x32>) -> Vec3<f32x32> {
+    pub fn cross(&self, rhs: &Vec3<f32x32>) -> Vec3<f32x32> {
         Vec3::new(
             self.y * rhs.z - self.z * rhs.y,
             self.z * rhs.x - self.x * rhs.z,
             self.x * rhs.y - self.y * rhs.x,
         )
+    }
+
+    pub fn axis_aligned_rotation(&self, angle: &f32x32, axis: &Self) -> Self {
+        *self * angle.cos()
+            + ((*axis * self.dot(axis)) * (f32x32::splat(1.0) - angle.cos()))
+            + (axis.cross(self) * angle.sin())
     }
 }
 
@@ -205,6 +212,17 @@ impl<T: Sub<Output = T>> std::ops::Sub<Vec3<T>> for Vec3<T> {
             x: self.x - rhs.x,
             y: self.y - rhs.y,
             z: self.z - rhs.z,
+        }
+    }
+}
+
+impl<T: std::ops::Neg<Output = T>> std::ops::Neg for Vec3<T> {
+    type Output = Vec3<T>;
+    fn neg(self) -> Self::Output {
+        Vec3 {
+            x: -self.x,
+            y: -self.y,
+            z: -self.z,
         }
     }
 }
@@ -436,11 +454,11 @@ mod tests {
             f32x32::splat(0.0),
         );
         assert_eq!(
-            vec1.cross(vec2),
+            vec1.cross(&vec2),
             Vec3f32x32::new(f32x32::splat(0.0), f32x32::splat(0.0), -f32x32::splat(1.0))
         );
         assert_eq!(
-            vec2.cross(vec1),
+            vec2.cross(&vec1),
             Vec3f32x32::new(f32x32::splat(0.0), f32x32::splat(0.0), f32x32::splat(1.0))
         );
         let vec1 = Vec3f32x32::new(
@@ -454,7 +472,7 @@ mod tests {
             -f32x32::splat(2.0),
         );
         assert_eq!(
-            vec1.cross(vec2),
+            vec1.cross(&vec2),
             Vec3f32x32::new(
                 -f32x32::splat(22.0000),
                 -f32x32::splat(1.0000),
@@ -462,7 +480,7 @@ mod tests {
             )
         );
         assert_eq!(
-            vec2.cross(vec1),
+            vec2.cross(&vec1),
             Vec3f32x32::new(
                 f32x32::splat(22.0000),
                 f32x32::splat(1.0000),

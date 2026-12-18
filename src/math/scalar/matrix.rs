@@ -151,8 +151,8 @@ impl Mat4<f32x32> {
     /// Right-handed look-at view matrix. Camera looks down -Z.
     pub fn look_at(eye: Vec3<f32x32>, target: Vec3<f32x32>, up: Vec3<f32x32>) -> Self {
         let f = (target - eye).normalize();
-        let r = f.cross(up).normalize();
-        let u = r.cross(f);
+        let r = f.cross(&up).normalize();
+        let u = r.cross(&f);
         let (z, o) = (f32x32::splat(0.0), f32x32::splat(1.0));
 
         // Self::from_cols(
