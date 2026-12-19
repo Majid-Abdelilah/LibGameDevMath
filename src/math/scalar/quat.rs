@@ -22,6 +22,33 @@ impl Quat<f32x32> {
             v: vec,
         }
     }
+
+    pub fn identity() -> Self {
+        Quat {
+            w: f32x32::splat(1.0),
+            v: Vec3::new_one(f32x32::splat(0.0)),
+        }
+    }
+
+    pub fn zero() -> Self {
+        Quat {
+            w: f32x32::splat(0.0),
+            v: Vec3::new_one(f32x32::splat(0.0)),
+        }
+    }
+
+    pub fn is_finite(&self) -> mask32x32 {
+        self.w.is_finite()
+            & self.v.x().is_finite()
+            & self.v.y().is_finite()
+            & self.v.z().is_finite()
+    }
+
+    pub fn from_scaled_axis(v: &Vec3<f32x32>) -> Self {
+        let angle = v.length();
+        Quat::new(v, angle)
+    }
+
     pub fn inverse(&self) -> Self {
         Quat {
             w: self.w,
