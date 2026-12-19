@@ -193,6 +193,10 @@ impl Vec3<f32x32> {
             + ((*axis * self.dot(axis)) * (f32x32::splat(1.0) - angle.cos()))
             + (axis.cross(self) * angle.sin())
     }
+
+    pub fn is_finite(&self) -> mask32x32 {
+        self.x().is_finite() & self.y().is_finite() & self.z().is_finite()
+    }
 }
 
 impl<T: Add<Output = T>> std::ops::Add<Vec3<T>> for Vec3<T> {

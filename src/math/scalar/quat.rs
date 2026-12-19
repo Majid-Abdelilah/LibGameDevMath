@@ -38,10 +38,7 @@ impl Quat<f32x32> {
     }
 
     pub fn is_finite(&self) -> mask32x32 {
-        self.w.is_finite()
-            & self.v.x().is_finite()
-            & self.v.y().is_finite()
-            & self.v.z().is_finite()
+        self.w.is_finite() & self.v.is_finite()
     }
 
     pub fn from_scaled_axis(v: &Vec3<f32x32>) -> Self {
