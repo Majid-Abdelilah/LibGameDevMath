@@ -4,7 +4,7 @@ use std::{
     process::Output,
     simd::{SimdElement, StdFloat},
 };
-
+#[repr(C)]
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Vec3<T> {
     x: T,
@@ -35,6 +35,8 @@ impl<T: Copy> Vec3<T> {
     }
 }
 
+unsafe impl<T: bytemuck::Zeroable> bytemuck::Zeroable for Vec3<T> {}
+unsafe impl<T: bytemuck::Pod> bytemuck::Pod for Vec3<T> {}
 // impl Vec3<bool> {
 //     pub fn as_f32(&self) -> Vec3<impl Float> {
 //         Vec3 {

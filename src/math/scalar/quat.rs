@@ -13,6 +13,8 @@ pub struct Quat<T> {
     v: Vec3<T>,
 }
 
+unsafe impl<T: bytemuck::Zeroable> bytemuck::Zeroable for Quat<T> {}
+unsafe impl<T: bytemuck::Pod> bytemuck::Pod for Quat<T> {}
 impl Quat<f32x32> {
     pub fn new(axis: &Vec3<f32x32>, angle: f32x32) -> Self {
         let angle = angle / f32x32::splat(360.0) * f32x32::splat(PI) * f32x32::splat(2.0);

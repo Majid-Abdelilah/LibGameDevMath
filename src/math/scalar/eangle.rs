@@ -5,12 +5,15 @@ use std::{
 
 use crate::math::scalar::vec::Vec3;
 use std::simd::prelude::*;
+#[derive(Debug, Clone, Copy)]
 pub struct EAngle<T> {
     pitch: T,
     yaw: T,
     roll: T,
 }
 
+unsafe impl<T: bytemuck::Zeroable> bytemuck::Zeroable for EAngle<T> {}
+unsafe impl<T: bytemuck::Pod> bytemuck::Pod for EAngle<T> {}
 impl EAngle<f32x32> {
     pub fn new(pitch: f32x32, yaw: f32x32, roll: f32x32) -> Self {
         let pitch = pitch.simd_gt(f32x32::splat(89.0)).select(

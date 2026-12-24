@@ -11,6 +11,8 @@ pub struct Mat4<T> {
     cols: [[T; 4]; 4],
 }
 
+unsafe impl<T: bytemuck::Zeroable> bytemuck::Zeroable for Mat4<T> {}
+unsafe impl<T: bytemuck::Pod> bytemuck::Pod for Mat4<T> {}
 impl Mat4<f32x32> {
     pub fn zero() -> Self {
         Mat4 {
