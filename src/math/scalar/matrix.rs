@@ -164,18 +164,17 @@ impl Mat4<f32x32> {
         //     [-r.dot(&eye), -u.dot(&eye), f.dot(&eye), o],
         // )
 
-        (Self::from_rows(
-            [r.x(), u.x(), -f.x(), z],
-            [r.y(), u.y(), -f.y(), z],
-            [r.z(), u.z(), -f.z(), z],
+        Self::from_rows(
+            [r.x(), r.y(), r.z(), z],
+            [u.x(), u.y(), u.z(), z],
+            [-f.x(), -f.y(), -f.z(), z],
             [z, z, z, o],
-        ) * (Self::from_rows(
-            [o, z, z, eye.x()],
-            [z, o, z, eye.y()],
-            [z, z, o, eye.z()],
+        ) * Self::from_rows(
+            [o, z, z, -eye.x()],
+            [z, o, z, -eye.y()],
+            [z, z, o, -eye.z()],
             [z, z, z, o],
-        )))
-        .transpose()
+        )
     }
 
     pub fn transpose(&self) -> Mat4<f32x32> {
