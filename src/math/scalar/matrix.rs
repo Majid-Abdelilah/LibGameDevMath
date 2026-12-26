@@ -52,10 +52,10 @@ impl Mat4<f32x32> {
     ) -> Self {
         Self {
             cols: [
-                [r0.x(), r0.y(), r0.z(), f32x32::splat(0.0)],
-                [r1.x(), r1.y(), r1.z(), f32x32::splat(0.0)],
-                [r2.x(), r2.x(), r2.x(), f32x32::splat(0.0)],
-                [r3.x(), r3.y(), r3.z(), f32x32::splat(1.0)],
+                [*r0.x(), *r0.y(), *r0.z(), f32x32::splat(0.0)],
+                [*r1.x(), *r1.y(), *r1.z(), f32x32::splat(0.0)],
+                [*r2.x(), *r2.x(), *r2.x(), f32x32::splat(0.0)],
+                [*r3.x(), *r3.y(), *r3.z(), f32x32::splat(1.0)],
             ],
         }
     }
@@ -165,14 +165,14 @@ impl Mat4<f32x32> {
         // )
 
         Self::from_rows(
-            [r.x(), r.y(), r.z(), z],
-            [u.x(), u.y(), u.z(), z],
-            [-f.x(), -f.y(), -f.z(), z],
+            [*r.x(), *r.y(), *r.z(), z],
+            [*u.x(), *u.y(), *u.z(), z],
+            [-*f.x(), -*f.y(), -*f.z(), z],
             [z, z, z, o],
         ) * Self::from_rows(
-            [o, z, z, -eye.x()],
-            [z, o, z, -eye.y()],
-            [z, z, o, -eye.z()],
+            [o, z, z, -*eye.x()],
+            [z, o, z, -*eye.y()],
+            [z, z, o, -*eye.z()],
             [z, z, z, o],
         )
     }
