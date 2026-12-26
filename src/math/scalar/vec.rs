@@ -24,14 +24,14 @@ impl<T: Copy> Vec3<T> {
         }
     }
 
-    pub fn x(&self) -> T {
-        self.x
+    pub fn x(&self) -> &T {
+        &self.x
     }
-    pub fn y(&self) -> T {
-        self.y
+    pub fn y(&self) -> &T {
+        &self.y
     }
-    pub fn z(&self) -> T {
-        self.z
+    pub fn z(&self) -> &T {
+        &self.z
     }
 }
 
