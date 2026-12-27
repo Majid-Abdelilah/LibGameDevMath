@@ -1,6 +1,6 @@
 use core::simd::prelude::*;
 use std::{
-    ops::{Add, Div, Mul, Sub},
+    ops::{Add, Div, Index, Mul, Sub},
     process::Output,
     simd::{SimdElement, StdFloat},
 };
@@ -60,6 +60,14 @@ impl Vec3<f32x32> {
             .x
             .mul_add(self.x, self.y.mul_add(self.y, self.z * self.z)))
         .sqrt()
+    }
+
+    pub fn index(&self, index: u8) -> Vec3<&f32> {
+        Vec3::new(
+            self.x.index(index as usize),
+            self.y.index(index as usize),
+            self.z.index(index as usize),
+        )
     }
 
     pub fn length_sqrt(&self) -> f32x32 {

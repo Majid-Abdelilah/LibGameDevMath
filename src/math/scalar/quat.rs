@@ -1,5 +1,6 @@
 use std::{
     f32::consts::PI,
+    ops::Index,
     simd::{StdFloat, prelude::*},
 };
 
@@ -22,6 +23,13 @@ impl Quat<f32x32> {
         Quat {
             w: (angle / f32x32::splat(2.0)).cos(),
             v: vec,
+        }
+    }
+
+    pub fn index(&self, index: u8) -> Quat<&f32> {
+        Quat {
+            w: self.w.index(index as usize),
+            v: self.v.index(index),
         }
     }
 

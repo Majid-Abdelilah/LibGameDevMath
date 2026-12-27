@@ -1,5 +1,6 @@
 use std::{
     fmt::{Debug, Display},
+    ops::Index,
     simd::StdFloat,
 };
 
@@ -29,6 +30,13 @@ impl EAngle<f32x32> {
             .select(yaw - f32x32::splat(360.0), yaw);
 
         EAngle { pitch, yaw, roll }
+    }
+    pub fn index(&self, index: u8) -> EAngle<&f32> {
+        EAngle {
+            pitch: self.pitch.index(index as usize),
+            yaw: self.yaw.index(index as usize),
+            roll: self.roll.index(index as usize),
+        }
     }
     pub fn set_p(&mut self, pitch: f32x32) {
         self.pitch = pitch.simd_gt(f32x32::splat(89.0)).select(
