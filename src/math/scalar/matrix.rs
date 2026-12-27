@@ -1,5 +1,6 @@
 use crate::math::scalar::common::tan_f32x32;
 use crate::math::scalar::vec::Vec3;
+use std::ops::Index;
 use std::simd::prelude::*;
 use std::{
     ops::{Add, Div, Mul, Sub},
@@ -19,7 +20,36 @@ impl Mat4<f32x32> {
             cols: [[f32x32::splat(0.0); 4]; 4],
         }
     }
-
+    pub fn index(&self, index: u8) -> Mat4<f32> {
+        Mat4 {
+            cols: [
+                [
+                    *self.cols[0][0].index(index as usize),
+                    *self.cols[0][1].index(index as usize),
+                    *self.cols[0][2].index(index as usize),
+                    *self.cols[0][3].index(index as usize),
+                ], // Col 0
+                [
+                    *self.cols[1][0].index(index as usize),
+                    *self.cols[1][1].index(index as usize),
+                    *self.cols[1][2].index(index as usize),
+                    *self.cols[1][3].index(index as usize),
+                ], // Col 1
+                [
+                    *self.cols[2][0].index(index as usize),
+                    *self.cols[2][1].index(index as usize),
+                    *self.cols[2][2].index(index as usize),
+                    *self.cols[2][3].index(index as usize),
+                ], // Col 2
+                [
+                    *self.cols[3][0].index(index as usize),
+                    *self.cols[3][1].index(index as usize),
+                    *self.cols[3][2].index(index as usize),
+                    *self.cols[3][3].index(index as usize),
+                ], // Col 3
+            ],
+        }
+    }
     pub fn identity() -> Self {
         let (z, o) = (f32x32::splat(0.0), f32x32::splat(1.0));
         Mat4 {
