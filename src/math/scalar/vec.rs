@@ -33,6 +33,15 @@ impl<T: Copy> Vec3<T> {
     pub fn z(&self) -> &T {
         &self.z
     }
+    pub fn x_mut(&mut self) -> &mut T {
+        &mut self.x
+    }
+    pub fn y_mut(&mut self) -> &mut T {
+        &mut self.y
+    }
+    pub fn z_mut(&mut self) -> &mut T {
+        &mut self.z
+    }
 }
 
 unsafe impl<T: bytemuck::Zeroable> bytemuck::Zeroable for Vec3<T> {}
@@ -68,6 +77,15 @@ impl Vec3<f32x32> {
             self.y.index(index as usize),
             self.z.index(index as usize),
         )
+    }
+    pub fn copy_lane(s: &f32x32, d: &mut f32x32, src: usize, dst: usize) {
+        d[dst] = s[src];
+    }
+
+    fn copy_lane_vec3(s: &Self, d: &mut Self, src: usize, dst: usize) {
+        Self::copy_lane(s.x(), d.x_mut(), src, dst);
+        Self::copy_lane(s.y(), d.y_mut(), src, dst);
+        Self::copy_lane(s.z(), d.z_mut(), src, dst);
     }
 
     pub fn length_sqrt(&self) -> f32x32 {
